@@ -1,26 +1,350 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Palette: fondo scuro come il riferimento, accento dal verde del logo Aspesi (#067E3E)
+   e delle porte verdi dell'officina. */
+@theme {
+  --color-ground: #07090b;
+  --color-surface: #0e1214;
+  --color-raised: #141a1c;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-ink: #f1f4f2;
+  --color-muted: #9aa6a0;
+  --color-brand: #067e3e;
+  --color-brand-bright: #22c06a;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-body), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Spazio sotto l'header fisso per i link alle sezioni (#revisione…).
+   Su html come scroll-padding confondeva lo scroll al cambio pagina di Next. */
+section[id] { scroll-margin-top: 4.5rem; }
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-stretch: 115%;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.98;
+}
+
+/* Bagliore verde dietro i soggetti, come la luce blu del riferimento */
+.glow {
+  background:
+    radial-gradient(60% 55% at 50% 60%, rgb(6 126 62 / 0.35), transparent 70%),
+    radial-gradient(40% 30% at 50% 100%, rgb(34 192 106 / 0.18), transparent 70%);
+}
+
+/* Hero sotto i 1280px: la foto è uno sfondo fisso, la sezione la ritaglia (clip-path
+   ritaglia anche i figli position:fixed), così allo scroll la foto resta ferma e il
+   contenuto ci scorre sopra. Scurisce verso il basso; il testo è centrato. */
+@media (max-width: 1279.98px) {
+  .hero { clip-path: inset(0); }
+  .hero-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgb(7 9 11 / 0.45) 0%,
+      rgb(7 9 11 / 0.5) 25%,
+      rgb(7 9 11 / 0.7) 50%,
+      rgb(7 9 11 / 0.88) 75%,
+      #07090b 100%
+    );
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Velo che si scurisce con lo scroll (--dim da 0 a 1, impostato da hero-dim.tsx) */
+.hero-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #07090b;
+  opacity: calc(var(--dim, 0) * 0.85);
+  pointer-events: none;
 }
+@media (min-width: 1280px) {
+  .hero-photo {
+    mask-image:
+      linear-gradient(to right, transparent, #000 35%),
+      linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Header: si compatta allo scroll, barra di avanzamento in basso ── */
+.site-header { transition: background-color 0.4s var(--ease-out), border-color 0.4s; }
+.nav-row { transition: height 0.4s var(--ease-out); }
+html[data-scrolled] .site-header { background-color: rgb(7 9 11 / 0.92); }
+html[data-scrolled] .nav-row { height: 3.5rem; }
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--color-brand-bright);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+}
+
+/* ── Bottoni ── */
+.btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border-radius: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.25s var(--ease-out), background-color 0.25s ease, border-color 0.25s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(0.97); transition-duration: 0.08s; }
+.btn svg { transition: transform 0.35s var(--ease-out); }
+.btn:hover svg { transform: rotate(-8deg) scale(1.1); }
+.btn-primary {
+  background: var(--color-brand);
+  color: #fff;
+}
+/* riflesso che attraversa il bottone */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
+  transform: translateX(-110%);
+}
+.btn-primary:hover::after { transform: translateX(110%); transition: transform 0.7s var(--ease-out); }
+.btn-primary:hover { background: #078a44; }
+.btn-ghost {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  color: var(--color-ink);
+}
+.btn-ghost:hover { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.45); }
+
+/* ── Card con luce che segue il puntatore ── */
+@property --spot {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.card {
+  border: 1px solid var(--color-line);
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(34 192 106 / calc(var(--spot) * 0.12)), transparent 45%),
+    linear-gradient(180deg, var(--color-raised), var(--color-surface));
+  border-radius: 0;
+  transition: transform 0.35s var(--ease-out), border-color 0.35s ease, --spot 0.4s ease;
+}
+.card:hover { --spot: 1; border-color: rgb(255 255 255 / 0.16); }
+a.card:hover, .card-hover:hover { transform: translateY(-3px); border-color: rgb(34 192 106 / 0.45); }
+.card-cta .arrow { display: inline-block; transition: transform 0.35s var(--ease-out); }
+.card-cta:hover .arrow { transform: translateX(6px); }
+
+.photo-zoom img { transition: transform 0.9s var(--ease-out); }
+.photo-zoom:hover img { transform: scale(1.04); }
+
+/* ── Entrate allo scroll (classi messe da motion.tsx) ──
+   translate/scale/clip-path sono proprietà separate da transform, così non litigano con gli hover. */
+[data-reveal] {
+  opacity: 0;
+  translate: 0 28px;
+  filter: blur(6px);
+  transition:
+    opacity 0.9s var(--ease-out),
+    translate 0.9s var(--ease-out),
+    filter 0.9s var(--ease-out),
+    transform 0.35s var(--ease-out),
+    border-color 0.35s ease,
+    background-color 0.25s ease,
+    --spot 0.4s ease;
+  transition-delay: calc(var(--i, 0) * 90ms), calc(var(--i, 0) * 90ms), calc(var(--i, 0) * 90ms), 0s, 0s, 0s, 0s;
+}
+[data-reveal].is-in { opacity: 1; translate: 0 0; filter: none; }
+
+[data-reveal="photo"] {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+  clip-path: inset(18% 0 0 0);
+  transition: clip-path 1.3s var(--ease-out);
+}
+[data-reveal="photo"] img { scale: 1.15; transition: scale 1.6s var(--ease-out), transform 0.9s var(--ease-out); }
+[data-reveal="photo"].is-in { clip-path: inset(0 0 0 0); }
+[data-reveal="photo"].is-in img { scale: 1; }
+
+.link-draw {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.25s ease;
+}
+.link-draw:hover { background-size: 100% 1px; }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-bright);
+  outline-offset: 3px;
+  border-radius: 0;
+}
+
+/* Entrata della hero, una volta sola */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(22px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes photo-in {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+.enter { animation: enter 1s var(--ease-out) both; }
+.enter-2 { animation-delay: 0.15s; }
+.enter-3 { animation-delay: 0.3s; }
+.hero-photo.enter { animation: photo-in 1.8s var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ── Freccia nei bottoni ── */
+.btn .arrow { display: inline-block; transition: transform 0.35s var(--ease-out); }
+.btn:hover .arrow { transform: translateX(5px); }
+
+/* ── Campi del modulo ── */
+.field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 0.9rem;
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.field::placeholder { color: rgb(154 166 160 / 0.6); text-transform: none; letter-spacing: normal; }
+.field:hover { border-color: rgb(255 255 255 / 0.3); }
+.field:focus { outline: none; border-color: var(--color-brand-bright); background: rgb(34 192 106 / 0.05); box-shadow: 0 0 0 1px var(--color-brand-bright); }
+.field[aria-invalid="true"] { border-color: #ff8a7a; }
+.check {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 0;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.check::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--color-brand-bright);
+  transform: scale(0);
+  transition: transform 0.2s var(--ease-out);
+}
+.check:checked { border-color: var(--color-brand-bright); }
+.check:checked::before { transform: scale(1); }
+.check[aria-invalid="true"] { border-color: #ff8a7a; }
+
+/* ── Menu mobile ── */
+.burger {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 7px;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: var(--color-ink);
+}
+.burger span {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.4s var(--ease-out);
+}
+.burger[aria-expanded="true"] span:first-child { transform: translateY(4.5px) rotate(45deg); }
+.burger[aria-expanded="true"] span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 30; /* sotto l'header (z-40), così il burger resta cliccabile */
+  display: flex;
+  flex-direction: column;
+  padding-top: 4rem;
+  background: var(--color-ground);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s var(--ease-out), visibility 0s linear 0.35s;
+}
+.mobile-menu[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s var(--ease-out), visibility 0s;
+}
+.mobile-menu-link {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 2.1rem;
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out), color 0.2s;
+}
+.mobile-menu-num {
+  flex: none;
+  align-self: flex-start;
+  width: 1.5rem;
+  margin-top: 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+.mobile-menu li:first-child .mobile-menu-link { border-top: 1px solid var(--color-line); }
+.mobile-menu-link:active { color: var(--color-brand-bright); }
+.mobile-menu[data-open] .mobile-menu-link {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: calc(0.08s + var(--i, 0) * 0.06s);
+}
+.mobile-menu-foot {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out);
+}
+.mobile-menu[data-open] .mobile-menu-foot { opacity: 1; translate: 0 0; transition-delay: 0.32s; }
+
+html.menu-open { overflow: hidden; }
+html.menu-open .site-header { background-color: var(--color-ground); }
